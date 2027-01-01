@@ -5,7 +5,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Health check
+    // Санҷиши сервер
     if (url.pathname === "/api/health") {
       return Response.json({
         ok: true,
@@ -13,8 +13,11 @@ export default {
       });
     }
 
-    // Donatix API
-    if (url.pathname.startsWith("/api/donatix/")) {
+    // Пайвастшавӣ ба Donatix
+    if (
+      url.pathname === "/api/donatix/categories" ||
+      url.pathname === "/api/donatix/products"
+    ) {
       if (request.method !== "GET") {
         return Response.json(
           { ok: false, error: "Method not allowed" },
@@ -22,42 +25,47 @@ export default {
         );
       }
 
-      const endpoint = url.pathname.replace(
-        "/api/donatix", ""
-      );
-
-      if (!["/categories", "/products"].includes(endpoint)) {
-        return Response.json(
-          { ok: false, error: "Not found" },
-          { status: 404 }
-        );
-      }
-
       if (!env.DONATIX_KEY) {
         return Response.json(
-          { ok: false, error: "API key missing" },
+          { ok: false, error: "DONATIX_KEY missing" },
           { status: 500 }
         );
       }
 
+      const endpoint = url.pathname.replace(
+        "/api/donatix",
+        ""
+      );
+
       const apiUrl = new URL(DONATIX_URL + endpoint);
       apiUrl.search = url.search;
 
-      const response = await fetch(apiUrl, {
-        headers: {
-          "X-API-Key": env.DONATIX_KEY
-        }
-      });
+      try {
+        const response = await fetch(apiUrl.toString(), {
+          method: "GET",
+          headers: {
+            "X-API-Key": env.DONATIX_KEY
+          }
+        });
 
-      return new Response(await response.text(), {
-        status: response.status,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store"
-        }
-      });
+        const body = await response.text();
+
+        return new Response(body, {
+          status: response.status,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store"
+          }
+        });
+      } catch (error) {
+        return Response.json(
+          { ok: false, error: "Donatix connection failed" },
+          { status: 502 }
+        );
+      }
     }
 
+    // Саҳифаи асосии сайт
     return env.ASSETS.fetch(request);
   }
 };
