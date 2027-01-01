@@ -5,6 +5,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Health check
+    if (url.pathname === "/api/health") {
+      return Response.json({
+        ok: true,
+        message: "MAGA DONAT Worker is running"
+      });
+    }
+
+    // Donatix API
     if (url.pathname.startsWith("/api/donatix/")) {
       if (request.method !== "GET") {
         return Response.json(
@@ -44,7 +53,7 @@ export default {
         status: response.status,
         headers: {
           "Content-Type": "application/json",
-          "Cache-Control": "public, max-age=300"
+          "Cache-Control": "no-store"
         }
       });
     }
